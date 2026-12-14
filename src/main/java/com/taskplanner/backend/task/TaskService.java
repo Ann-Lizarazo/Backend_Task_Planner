@@ -1,6 +1,7 @@
 package com.taskplanner.backend.task;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -63,6 +64,7 @@ public class TaskService {
         }
     }
 
+    @Transactional
     public boolean delete(Long id, UUID workspaceId) {
         if (!taskRepository.existsByIdAndWorkspaceId(id, workspaceId)) {
             return false;
@@ -72,3 +74,4 @@ public class TaskService {
         return true;
     }
 }
+
