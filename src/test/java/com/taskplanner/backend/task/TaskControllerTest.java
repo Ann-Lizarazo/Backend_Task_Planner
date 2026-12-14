@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,6 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class TaskControllerTest {
 
+    private static final String CABECERA_ESPACIO = "X-Workspace-Id";
+    private static final UUID ESPACIO = UUID.fromString("eae50f44-6d71-4c09-aefe-20f9bd139394");
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -48,9 +52,10 @@ class TaskControllerTest {
     void getTasksReturnsSavedTasks() throws Exception {
         Task task = new Task("Leer", "Capítulo uno", LocalDate.parse("2026-12-20"), "PENDING");
         task.setId(4L);
+        task.setWorkspaceId(ESPACIO);
         ((MemoryTaskService) taskService).add(task);
 
-        mockMvc.perform(get("/api/tasks"))
+        mockMvc.perform(get("/api/tasks").header(CABECERA_ESPACIO, ESPACIO.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(4))
                 .andExpect(jsonPath("$[0].name").value("Leer"))
@@ -60,6 +65,7 @@ class TaskControllerTest {
     @Test
     void postCreatesAValidTask() throws Exception {
         mockMvc.perform(post("/api/tasks")
+                        .header(CABECERA_ESPACIO, ESPACIO.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -77,6 +83,7 @@ class TaskControllerTest {
     @Test
     void postRejectsAnInvalidTask() throws Exception {
         mockMvc.perform(post("/api/tasks")
+                        .header(CABECERA_ESPACIO, ESPACIO.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -93,9 +100,11 @@ class TaskControllerTest {
     void putUpdatesAnExistingTask() throws Exception {
         Task task = new Task("Escribir", "Borrador", LocalDate.parse("2026-12-22"), "DONE");
         task.setId(4L);
+        task.setWorkspaceId(ESPACIO);
         ((MemoryTaskService) taskService).add(task);
 
         mockMvc.perform(put("/api/tasks/4")
+                        .header(CABECERA_ESPACIO, ESPACIO.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -113,9 +122,11 @@ class TaskControllerTest {
     void deleteRemovesAnExistingTask() throws Exception {
         Task task = new Task("Borrar", "Prueba", LocalDate.parse("2026-12-20"), "PENDING");
         task.setId(4L);
+        task.setWorkspaceId(ESPACIO);
         ((MemoryTaskService) taskService).add(task);
 
-        mockMvc.perform(delete("/api/tasks/4"))
+        mockMvc.perform(delete("/api/tasks/4")
+                        .header(CABECERA_ESPACIO, ESPACIO.toString()))
                 .andExpect(status().isNoContent());
     }
 
@@ -123,7 +134,8 @@ class TaskControllerTest {
     void corsAllowsTheFrontendOrigin() throws Exception {
         mockMvc.perform(options("/api/tasks")
                         .header("Origin", "http://127.0.0.1:5500")
-                        .header("Access-Control-Request-Method", "GET"))
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "x-workspace-id"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(
                         "Access-Control-Allow-Origin",
@@ -162,27 +174,30 @@ class TaskControllerTest {
         }
 
         @Override
-        public List<Task> findAll() {
-            return tasks;
+        public List<Task> findAll(UUID workspaceId) {
+            return tasks.stream()
+                    .filter(task -> workspaceId.equals(task.getWorkspaceId()))
+                    .toList();
         }
 
         @Override
-        public Task create(TaskRequest request) {
+        public Task create(TaskRequest request, UUID workspaceId) {
             Task task = new Task(
                     request.name(),
                     request.description(),
                     request.dueDate(),
                     request.status()
             );
+            task.setWorkspaceId(workspaceId);
             task.setId(++nextId);
             tasks.add(task);
             return task;
         }
 
         @Override
-        public Optional<Task> update(Long id, TaskRequest request) {
+        public Optional<Task> update(Long id, UUID workspaceId, TaskRequest request) {
             for (Task task : tasks) {
-                if (task.getId().equals(id)) {
+                if (task.getId().equals(id) && workspaceId.equals(task.getWorkspaceId())) {
                     task.setName(request.name());
                     task.setDescription(request.description());
                     task.setDueDate(request.dueDate());
@@ -194,8 +209,10 @@ class TaskControllerTest {
         }
 
         @Override
-        public boolean delete(Long id) {
-            return tasks.removeIf(task -> task.getId().equals(id));
+        public boolean delete(Long id, UUID workspaceId) {
+            return tasks.removeIf(task ->
+                    task.getId().equals(id) && workspaceId.equals(task.getWorkspaceId())
+            );
         }
     }
 }

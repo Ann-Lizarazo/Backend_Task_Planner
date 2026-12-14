@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "tasks")
@@ -41,6 +42,30 @@ public class Task {
     )
     @Column(nullable = false, length = 20)
     private String status;
+
+    @NotBlank
+    @Pattern(regexp = "Alta|Media|Baja")
+    @Column(nullable = false, length = 10)
+    private String priority = "Media";
+
+    @NotNull
+    @Column(name = "created_at", nullable = false)
+    private LocalDate createdAt = LocalDate.now();
+
+    @Pattern(regexp = "^$|([01]\\d|2[0-3]):[0-5]\\d")
+    @Column(name = "task_time", nullable = false, length = 5)
+    private String time = "";
+
+    @Column(name = "completed_at")
+    private LocalDate completedAt;
+
+    @Size(max = 80)
+    @Column(name = "objective_id", nullable = false, length = 80)
+    private String objectiveId = "";
+
+    @NotNull
+    @Column(name = "workspace_id", nullable = false)
+    private UUID workspaceId;
 
     protected Task() {
     }
@@ -90,5 +115,53 @@ public class Task {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+
+    public LocalDate getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDate createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public String getTime() {
+        return time;
+    }
+
+    public void setTime(String time) {
+        this.time = time;
+    }
+
+    public LocalDate getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(LocalDate completedAt) {
+        this.completedAt = completedAt;
+    }
+
+    public String getObjectiveId() {
+        return objectiveId;
+    }
+
+    public void setObjectiveId(String objectiveId) {
+        this.objectiveId = objectiveId;
+    }
+
+    public UUID getWorkspaceId() {
+        return workspaceId;
+    }
+
+    public void setWorkspaceId(UUID workspaceId) {
+        this.workspaceId = workspaceId;
     }
 }

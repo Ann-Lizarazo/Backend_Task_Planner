@@ -23,6 +23,27 @@ public record TaskRequest(
                 regexp = "PENDING|IN_PROGRESS|DONE",
                 message = "El estado debe ser PENDING, IN_PROGRESS o DONE"
         )
-        String status
+        String status,
+
+        @Pattern(regexp = "Alta|Media|Baja")
+        String priority,
+
+        LocalDate createdAt,
+
+        @Pattern(regexp = "^$|([01]\\d|2[0-3]):[0-5]\\d")
+        String time,
+
+        LocalDate completedAt,
+
+        @Size(max = 80)
+        String objectiveId
 ) {
+    public TaskRequest(
+            String name,
+            String description,
+            LocalDate dueDate,
+            String status
+    ) {
+        this(name, description, dueDate, status, null, null, null, null, null);
+    }
 }
